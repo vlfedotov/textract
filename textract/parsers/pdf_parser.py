@@ -8,7 +8,24 @@ from ..exceptions import UnknownMethod, ShellError
 from .utils import ShellParser
 from .image import Parser as TesseractParser
 
-from distutils.spawn import find_executable
+try:
+    from shutil import which as find_executable
+except ImportError:
+    # Fallback for Python < 3.3
+    try:
+        from distutils.spawn import find_executable
+    except ImportError:
+        # Final fallback for Python 3.12+ where distutils is removed
+        def find_executable(executable):
+            """Simple fallback for find_executable"""
+            import subprocess
+            try:
+                subprocess.check_call(['which', executable], 
+                                     stdout=subprocess.DEVNULL, 
+                                     stderr=subprocess.DEVNULL)
+                return executable
+            except (subprocess.CalledProcessError, OSError):
+                return None
 
 class Parser(ShellParser):
     """Extract text from pdf files using either the ``pdftotext`` method
